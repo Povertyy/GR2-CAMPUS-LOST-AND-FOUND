@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html data-home>
+<head>
+    <title>Campus Lost and Found</title>
+<script src="session.js"></script>
+</head>
+
+<body bgcolor="white">
+
+    <table width="100%" bgcolor="blue">
+        <tr>
+            <td align="right">
+                <a href="about.html"><font color="white" size="2"><b>ABOUT US</b></font></a>
+            </td>
+        </tr>
+    </table>
+
+    <!-- LOGO NATIN DITO TOLLLL -->
+
+    <table>
+        <tr>
+            <td><img src="logo.png" width="70" height="70" alt="RTU Logo"></td>
+            <td>
+                <font color="darkblue" size="3">GROUP 2
+</font><br>
+                <font size="2">Web Systems and Technologies</font>
+            </td>
+        </tr>
+    </table>
+
+    <!-- CAMPUS YUNG NASA GITNA -->
+    <center>
+        <br><br>
+        <font face="Brush Script MT, cursive" size="7">
+            <h1>Campus</h1>
+        </font>
+        <font size="3">LOST AND FOUND</font>
+
+        <br><br><br>
+
+        <!-- STUDENT ID -->
+
+        <font size="3">Enter Student ID</font>
+
+        <!-- NEW: maxlength 11 and clear the red message when typing -->
+        <span style="position: relative; display: inline-block;">
+            <input type="text" id="studentId" maxlength="11" oninput="clearError()" style="padding-right: 26px;">
+            <button type="button" id="clearBtn" onclick="logout()" title="Remove ID / log out" aria-label="Remove Student ID" style="display: none; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: #999; color: white; border: none; border-radius: 50%; width: 18px; height: 18px; line-height: 16px; padding: 0; font-size: 11px; font-weight: bold; cursor: pointer;">&#10005;</button>
+        </span>
+
+        <br>
+        <font color="red" size="2"><b><span id="errorMsg"></span></b></font>
+
+        <br><br><br>
+
+       <!-- LOST BUTTON -->
+        <button onclick="goLost()" style="background-color: darkblue; color: white; width: 180px; height: 65px; font-size: 18px;">
+            <b>Lost an Item?</b>
+        </button>
+
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+
+        <button onclick="goFound()" style="background-color: darkblue; color: white; width: 180px; height: 65px; font-size: 18px;">
+            <b>Found an Item?</b>
+        </button>
+
+        <br><br><br><br>
+    </center>
+
+   <!-- DATE AND TIME NA NAG UUPDATE -->
+
+    <p align="right">
+        <font size="2">
+            Time: <span id="time"></span><br>
+            Date: <span id="date"></span>
+        </font>
+    </p>
+
+
+    <table width="100%" bgcolor="black">
+        <tr>
+            <td align="center">
+                <font color="white" size="3">Copyright © 2026  Rizal Technological University</font>
+            </td>
+        </tr>
+    </table>
+
+    <script>
+
+       <!-- TIME DATE TO AUTHOMATIC NARIN -->
+
+        function showClock() {
+            var now = new Date();
+            var hours = now.getHours();
+            var minutes = now.getMinutes();
+            var seconds = now.getSeconds();
+            var ampm = "AM";
+
+           
+            if (hours >= 12) { ampm = "PM"; }
+            hours = hours % 12;
+            if (hours == 0) { hours = 12; }
+            
+            
+            if (minutes < 10) { minutes = "0" + minutes; }
+            if (seconds < 10) { seconds = "0" + seconds; }
+
+            
+            var months = ["January", "February", "March", "April", "May", "June",
+                          "July", "August", "September", "October", "November", "December"];
+
+            
+            document.getElementById("time").innerHTML = hours + ":" + minutes + ":" + seconds + " " + ampm;
+            document.getElementById("date").innerHTML =
+                months[now.getMonth()] + " " + now.getDate() + ", " + now.getFullYear();
+        }
+
+        showClock();
+        setInterval(showClock, 1000);
+
+        // ---- one-time login: remember the ID, X button removes it ----
+        function showLoggedIn() {
+            var box = document.getElementById("studentId");
+            box.readOnly = true;
+            document.getElementById("clearBtn").style.display = "block";
+        }
+
+        function logout() {
+            var box = document.getElementById("studentId");
+            CampusSession.clear();
+            box.value = "";
+            box.readOnly = false;
+            document.getElementById("clearBtn").style.display = "none";
+            clearError();
+            box.focus();
+        }
+
+        var savedId = CampusSession.get();
+        if (savedId) {
+            document.getElementById("studentId").value = savedId;
+            showLoggedIn();
+        }
+
+    
+        function checkId() {
+            var box = document.getElementById("studentId");
+            var id = box.value.trim();
+            var message = document.getElementById("errorMsg");
+
+            // Empty
+            if (id == "") {
+                message.innerHTML = "ERROR: Please fill up your Student ID.";
+                box.style.border = "2px solid red";
+                return false;
+            }
+
+            // Not 11 characters
+            if (id.length != 11) {
+                message.innerHTML = "ERROR: Student ID must be exactly 11 characters.";
+                box.style.border = "2px solid red";
+                return false;
+            }
+
+            message.innerHTML = "";
+            box.style.border = "";
+            CampusSession.set(id);
+            showLoggedIn();
+            return true;
+        }
+
+       
+        function clearError() {
+            document.getElementById("errorMsg").innerHTML = "";
+            document.getElementById("studentId").style.border = "";
+        }
+
+       
+        function goLost() {
+            if (checkId() == true) {
+                window.location.href = "Founditems.html";
+            }
+        }
+
+        function goFound() {
+            if (checkId() == true) {
+                window.location.href = "found-items.html";
+            }
+        }
+    </script>
+
+</body>
+</html> 

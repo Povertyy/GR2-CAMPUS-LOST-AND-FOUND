@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Found Items - Rizal Technological University</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: Arial, Helvetica, sans-serif; background: #f1f3f8; }
+
+  .frame { position: relative; height: 100vh; border: 3px solid #8b4dff; background: #fff; display: flex; flex-direction: column; overflow: hidden; }
+
+  .topbar { background: #0033ff; height: 26px; display: flex; justify-content: flex-end; align-items: center; padding: 0 8px; flex-shrink: 0; }
+  .topbar a { color: #fff; font-size: 12px; font-weight: bold; text-decoration: none; }
+
+  .main { position: relative; flex: 1; min-height: 0; }
+
+  .brand { position: absolute; top: 6px; left: 8px; display: flex; align-items: center; gap: 4px; }
+  .brand img { width: 78px; height: 78px; object-fit: contain; }
+  .brand .u { color: #1b3a8a; font-size: 15px; }
+  .brand .c { color: #000; font-size: 12px; font-weight: bold; }
+
+  .title { position: absolute; top: 90px; left: 24px; font-family: 'Brush Script MT', cursive; font-size: 38px; color: #0a6cd9; transform: rotate(-4deg); }
+
+  .filter { position: absolute; top: 150px; left: 24px; font-size: 13px; }
+  .filter b { display: block; margin-bottom: 4px; }
+  .filter input { padding: 3px; }
+  .filter button { padding: 3px 8px; cursor: pointer; }
+
+  .back-btn { position: absolute; left: 18px; bottom: 36px; width: 176px; height: 66px; border: none; border-radius: 6px; background: #1f4e92; color: #fff; font-size: 20px; font-weight: bold; cursor: pointer; }
+  .back-btn:hover { background: #173d73; }
+
+  .list-wrap { position: absolute; top: 6px; bottom: 36px; left: 50%; transform: translateX(-50%); width: min(620px, 52vw); }
+  .list { height: 100%; overflow-y: auto; padding: 6px 24px 20px 6px; scrollbar-width: thin; scrollbar-color: #444 #fff; }
+  .list::-webkit-scrollbar { width: 16px; }
+  .list::-webkit-scrollbar-track { background: #fff; border: 1px solid #333; border-radius: 10px; }
+  .list::-webkit-scrollbar-thumb { background: #444; border-radius: 10px; border: 2px solid #fff; }
+
+  .card { display: flex; gap: 14px; align-items: center; background: #fff; border: 3px solid #1a1a1a; border-radius: 42px; padding: 14px 22px 14px 30px; min-height: 142px; margin: 0 18px 26px 0; box-shadow: 18px 18px 0 #d0d0d0; }
+  .card img { width: 127px; height: 127px; object-fit: cover; flex-shrink: 0; background: #ddd; }
+  .card .info { font-size: 12px; line-height: 1.5; color: #000; word-break: break-word; }
+
+  .msg { text-align: center; color: #666; font-size: 14px; margin: 40px 0 30px; }
+  .not-listed-wrap { text-align: center; padding: 6px 0 10px; }
+  .not-listed-btn { border: none; border-radius: 6px; background: #1f4e92; color: #fff; font-size: 16px; font-weight: bold; padding: 14px 42px; cursor: pointer; }
+  .not-listed-btn:hover { background: #173d73; }
+
+  .datetime { position: absolute; right: 20px; bottom: 10px; font-size: 7px; line-height: 1.3; }
+  .footer { background: #000; color: #fff; text-align: center; font-size: 15px; padding: 3px 0 4px; flex-shrink: 0; }
+
+  @media (max-width: 800px) {
+    .list-wrap { width: 94vw; top: 190px; }
+    .title { top: 82px; }
+    .filter { top: 130px; }
+    .brand img { width: 56px; height: 56px; }
+    .back-btn { width: 110px; height: 44px; font-size: 16px; bottom: 40px; z-index: 5; }
+    .card { border-radius: 28px; box-shadow: 10px 10px 0 #d0d0d0; padding-left: 16px; }
+    .card img { width: 90px; height: 90px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="topbar"><a href="about.html">ABOUT US</a></div>
+
+  <div class="main">
+    <div class="brand">
+      <img src="logo.png" alt="RTU Logo" onerror="this.style.visibility='hidden'">
+      <div>
+        <div class="u">GROUP 2
+</div>
+        <div class="c">Web Systems and Technologies</div>
+      </div>
+    </div>
+
+    <div class="title">Found items:</div>
+
+    <div class="filter">
+      <b>Select date:</b>
+      <input type="date" id="dateFilter">
+  
+    </div>
+
+    <button class="back-btn" id="backBtn">Back</button>
+
+    <div class="list-wrap"><div class="list" id="list"></div></div>
+
+    <div class="datetime">Time: <span id="clock"></span><br>Date: <span id="date"></span></div>
+  </div>
+
+  <div class="footer">Copyright © 2026 Rizal Technological University</div>
+</div>
+
+<script type="module">
+  import { db } from "./firebase-config.js";
+  import { collection, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+   
+
+  var allItems = [];
+  var errorText = "";
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function dayKey(d) {
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
+  function render() {
+    var list = document.getElementById("list");
+    var picked = document.getElementById("dateFilter").value;
+    var html = "";
+
+    var items = allItems.filter(function (it) {
+      return picked === "" || dayKey(it.date) === picked;
+    });
+
+    if (errorText) {
+      html += '<div class="msg" style="color:#c00">' + esc(errorText) + "</div>";
+    } else if (items.length === 0) {
+      html += '<div class="msg">' + (picked ? "No found items on this date." : "No found items yet.") + "</div>";
+    } else {
+      items.forEach(function (it) {
+        html +=
+          '<div class="card itemCard" data-id="' + esc(it.docId) + '" style="cursor:pointer;">' +
+            (it.image ? '<img src="' + esc(it.image) + '" alt="Found item">' : "") +
+            '<div class="info">' +
+              "Item description: " + esc(it.desc) + "<br>" +
+              "Location Found: " + esc(it.place) + "<br>" +
+              "Student ID: " + esc(it.id || "NA") + "<br>" +
+              "Time Found: " + esc(it.time) +
+            "</div>" +
+          "</div>";
+      });
+    }
+
+    html += '<div class="not-listed-wrap"><button class="not-listed-btn" id="notListed">Not Listed</button></div>';
+    list.innerHTML = html;
+    document.getElementById("notListed").onclick = function () { window.location.href = "submitform.html"; };
+  }
+
+
+  var q = query(collection(db, "foundItems"), orderBy("createdAt", "desc"));
+  onSnapshot(q, function (snap) {
+    errorText = "";
+    allItems = snap.docs.map(function (d) {
+      var x = d.data();
+      x.docId = d.id;
+      x.date = x.createdAt ? x.createdAt.toDate() : new Date();
+      return x;
+    });
+    render();
+  }, function (err) {
+    console.error(err);
+    errorText = "Error: " + err.code + " - " + err.message;
+    render();
+  });
+
+
+  // pindutin ang item -> pupunta sa confirmfound.html
+  document.getElementById("list").addEventListener("click", function (e) {
+    var cardEl = e.target.closest(".itemCard");
+    if (cardEl) {
+      window.location.href = "confirmfound.html?id=" + cardEl.dataset.id + "&from=found-items.html";
+    }
+  });
+
+  document.getElementById("backBtn").addEventListener("click", function () { window.location.href = "homepage.html"; });
+
+  function tick() {
+    var d = new Date();
+    document.getElementById("clock").textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    document.getElementById("date").textContent = (d.getMonth() + 1) + "/" + d.getDate() + "/" + d.getFullYear();
+  }
+  tick();
+  setInterval(tick, 30000);
+  render();
+</script>
+</body>
+</html>

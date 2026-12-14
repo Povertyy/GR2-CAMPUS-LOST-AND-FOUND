@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lost Items</title>
+</head>
+
+<body bgcolor="white">
+
+    <table width="100%" bgcolor="blue">
+        <tr>
+            <td align="right">
+                <a href="about.html"><font color="white" size="2"><b>ABOUT US</b></font></a>
+            </td>
+        </tr>
+    </table>
+
+    <table width="100%">
+        <tr>
+
+            <td width="30%" valign="top">
+
+                <table>
+                    <tr>
+                        <td><img src="logo.png" width="70" height="70" alt="RTU Logo"></td>
+                        <td nowrap>
+                            <font color="darkblue" size="3">GROUP 2</font><br>
+                            <font size="2">Web Systems and Technologies</font>
+                        </td>
+                    </tr>
+                </table>
+
+                <br>
+                <font face="Brush Script MT, cursive" color="#1f4e91" size="6"><b><i>Lost Items</i></b></font>
+                <br>
+                <font color="green" size="2"><span id="addedMsg"></span></font>
+
+                <br><br><br>
+
+                <button onclick="addAnother()" style="background-color: #1f4e91; color: white; width: 175px; height: 65px; font-size: 18px;">
+                    <b>Add another item</b>
+                </button>
+
+                <br><br><br>
+
+                <button onclick="done()" style="background-color: #1f4e91; color: white; width: 175px; height: 65px; font-size: 18px;">
+                    <b>Done</b>
+                </button>
+
+            </td>
+
+            <td width="70%" valign="top">
+                <div id="itemList" style="height: 480px; overflow-y: scroll; padding: 15px;">
+                </div>
+            </td>
+
+        </tr>
+    </table>
+
+    <p align="right">
+        <font size="2">
+            Time: <span id="time"></span><br>
+            Date: <span id="date"></span>
+        </font>
+    </p>
+
+     <table id="footer" width="100%" bgcolor="black">
+        <tr>
+            <td align="center">
+                <font color="white" size="3">Copyright © 2026 Rizal Technological University</font>
+            </td>
+        </tr>
+    </table>
+
+    <script type="module">
+        import { db } from "./firebase-config.js";
+        import { collection, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        var items = [];
+        var loadError = "";
+
+        function clean(text) {
+            var div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showItems() {
+            var html = "";
+
+            for (var i = 0; i < items.length; i++) {
+                html += '<div class="itemCard" data-id="' + items[i].docId + '" style="cursor: pointer; border: 3px solid #222; border-radius: 30px; box-shadow: 12px 12px 0px #ccc; padding: 15px 20px; margin: 10px 30px 30px 10px;">';
+                html += '<font size="3">';
+                html += 'Item description: ' + clean(items[i].desc) + '<br>';
+                html += 'Location last seen: ' + clean(items[i].place) + '<br>';
+                html += 'Time last seen: ' + clean(items[i].time) + '<br>';
+                html += 'Student number: ' + clean(items[i].id);
+                html += '</font>';
+                html += '</div>';
+            }
+
+            if (items.length == 0) {
+                if (loadError != "") {
+                    html = '<p><font color="red"><b>' + clean(loadError) + '</b></font></p>';
+                } else {
+                    html = "<p><b>No lost items yet.</b></p>";
+                }
+            }
+
+            document.getElementById("itemList").innerHTML = html;
+        }
+
+        function addAnother() {
+            window.location.href = "Submititem.html";
+        }
+    
+        function done() {
+            window.location.href = "homepage.html";
+        }
+
+        function showClock() {
+            var now = new Date();
+            var hours = now.getHours();
+            var minutes = now.getMinutes();
+            var seconds = now.getSeconds();
+            var ampm = "AM";
+
+            if (hours >= 12) { ampm = "PM"; }
+            hours = hours % 12;
+            if (hours == 0) { hours = 12; }
+            if (minutes < 10) { minutes = "0" + minutes; }
+            if (seconds < 10) { seconds = "0" + seconds; }
+
+            var months = ["January", "February", "March", "April", "May", "June",
+                          "July", "August", "September", "October", "November", "December"];
+
+            document.getElementById("time").innerHTML = hours + ":" + minutes + ":" + seconds + " " + ampm;
+            document.getElementById("date").innerHTML =
+                months[now.getMonth()] + " " + now.getDate() + ", " + now.getFullYear();
+        }
+
+        window.addAnother = addAnother;
+        window.done = done;
+
+     
+        if (window.location.search.indexOf("added=1") != -1) {
+            document.getElementById("addedMsg").innerHTML = "Item is added to the lost items list.";
+        }
+
+      
+        var q = query(collection(db, "lostItems"), orderBy("createdAt", "desc"));
+
+        onSnapshot(q, function (snapshot) {
+            items = [];
+            loadError = "";
+            snapshot.forEach(function (doc) {
+                var data = doc.data();
+                data.docId = doc.id;
+                items.push(data);
+            });
+            showItems();
+        }, function (error) {
+            console.error(error);
+            loadError = "Error: " + error.code + " - " + error.message;
+            showItems();
+        });
+
+        // pindutin ang item -> pupunta sa confirm.html
+        document.getElementById("itemList").addEventListener("click", function (e) {
+            var cardEl = e.target.closest(".itemCard");
+            if (cardEl) {
+                window.location.href = "confirm.html?id=" + cardEl.dataset.id;
+            }
+        });
+
+        showItems();
+        showClock();
+        setInterval(showClock, 1000);
+    </script>
+
+</body>
+</html>

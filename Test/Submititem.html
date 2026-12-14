@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Enter Item Details</title>
+    <style>
+        body { min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; }
+        #clock { margin-top: auto; }
+    </style>
+</head>
+
+<body bgcolor="white">
+
+    <table width="100%" bgcolor="blue">
+        <tr>
+            <td align="right">
+                <a href="about.html"><font color="white" size="2"><b>ABOUT US</b></font></a>
+            </td>
+        </tr>
+    </table>
+
+    <table width="100%">
+        <tr>
+            <td width="33%" align="left">
+                <table>
+                    <tr>
+                        <td><img src="logo.png" width="70" height="70" alt="RTU Logo"></td>
+                        <td nowrap>
+                            <font color="darkblue" size="3">GROUP 2</font><br>
+                            <font size="2">Web Systems and Technologies</font>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+            <td width="34%" align="center">
+                <font size="5">Enter item details:</font>
+            </td>
+           <td width="34%" align="center" style="padding-top: 60px;"></td>
+        </tr>
+    </table>
+
+    <center>
+        <br> <br> 
+    
+        <table cellpadding="8">
+            <tr>
+                <td align="right"><b>Item description:</b></td>
+                <td>
+                    <textarea id="desc" rows="1" cols="30" oninput="growBox(this)" style="overflow: hidden; resize: none;"></textarea>
+                </td>
+            </tr>
+            <tr>
+                <td align="right"><b>Time last held:</b></td>
+                <td><input type="time" id="timeSeen"></td>
+            </tr>
+            <tr>
+                <td align="right"><b>Location last held:</b></td>
+                <td><input type="text" id="place" size="30"></td>
+            </tr>
+            <tr>
+                <td align="right"><b>Student Number (if applicable):</b></td>
+                <td><input type="text" id="studentId" size="30" maxlength="11"></td>
+            </tr>
+        </table>
+
+        <font color="red" size="2"><b><span id="errorMsg"></span></b></font>
+        <br><br>
+
+        <button onclick="submitDetails()" style="background-color: #1f4e91; color: white; width: 160px; height: 55px; font-size: 16px;">
+            <b>Submit details</b>
+        </button>
+        
+    </center>
+
+    
+             <button onclick="lostitemlist()" style="background-color: #911f1f; color: white; width: 160px; height: 55px; font-size: 16px;">
+            <b>Lost Items</b>
+        </button>
+                <br><br>
+        <button onclick="goBack()" style="background-color: #1f4e91; color: white; width: 160px; height: 55px; font-size: 16px;">
+            <b>Back</b>
+        </button>
+    
+        
+    <p id="clock" align="right">
+        <font size="2">
+            Time: <span id="time"></span><br>
+            Date: <span id="date"></span>
+        </font>
+    </p>
+
+    <table id="footer" width="100%" bgcolor="black">
+        <tr>
+            <td align="center">
+                <font color="white" size="3">Copyright © 2026 Rizal Technological University</font>
+            </td>
+        </tr>
+    </table>
+
+    <script type="module">
+        import { db } from "./firebase-config.js";
+        import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        async function submitDetails() {
+            var desc = document.getElementById("desc").value.trim();
+            var timeSeen = document.getElementById("timeSeen").value;
+            var place = document.getElementById("place").value.trim();
+            var id = document.getElementById("studentId").value.trim();
+            var message = document.getElementById("errorMsg");
+
+            if (desc == "" || place == "" || timeSeen == "") {
+                message.innerHTML = "Invalid: Please fill up the item description, time, and location.";
+                return;
+            }
+
+            if (id != "" && id.length != 11) {
+                message.innerHTML = "Invalid: Student Number must be exactly 11 characters.";
+                return;
+            }
+
+            message.innerHTML = "Saving...";
+            var hours = parseInt(timeSeen.split(":")[0]);
+            var minutes = timeSeen.split(":")[1];
+            var ampm = "AM";
+            if (hours >= 12) { ampm = "PM"; }
+            hours = hours % 12;
+            if (hours == 0) { hours = 12; }
+            var timeText = "Around " + hours + ":" + minutes + " " + ampm;
+
+            if (id == "") { id = "NA"; }
+
+            try {
+                await addDoc(collection(db, "lostItems"), {
+                    desc: desc,
+                    place: place,
+                    time: timeText,
+                    id: id,
+                    createdAt: serverTimestamp()
+                });
+                window.location.href = "lostitemlist.html";
+            } catch (error) {
+                console.error(error);
+                message.innerHTML = "Error: " + error.code + " - " + error.message;
+            }
+        }
+
+        function goBack() {
+            window.location.href = "Founditems.html";
+
+        }
+
+        function growBox(box) {
+            box.style.height = "auto";
+            box.style.height = box.scrollHeight + "px";
+        }
+function lostitemlist() {
+            window.location.href = "lostitemlist.html";
+        }
+        function showClock() {
+            var now = new Date();
+            var hours = now.getHours();
+            var minutes = now.getMinutes();
+            var seconds = now.getSeconds();
+            var ampm = "AM";
+
+            if (hours >= 12) { ampm = "PM"; }
+            hours = hours % 12;
+            if (hours == 0) { hours = 12; }
+            if (minutes < 10) { minutes = "0" + minutes; }
+            if (seconds < 10) { seconds = "0" + seconds; }
+
+            var months = ["January", "February", "March", "April", "May", "June",
+                          "July", "August", "September", "October", "November", "December"];
+
+            document.getElementById("time").innerHTML = hours + ":" + minutes + ":" + seconds + " " + ampm;
+            document.getElementById("date").innerHTML =
+                months[now.getMonth()] + " " + now.getDate() + ", " + now.getFullYear();
+        }
+
+        window.submitDetails = submitDetails;
+        window.goBack = goBack;
+        window.growBox = growBox;
+        window.lostitemlist = lostitemlist;
+
+        showClock();
+        setInterval(showClock, 1000);
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Is this your item?</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: Arial, Helvetica, sans-serif; background: #fff; }
+
+        .topbar { background: #0000ff; text-align: right; padding: 6px 10px; }
+        .topbar a { color: #fff; font-size: 12px; font-weight: bold; text-decoration: none; }
+
+        .brand { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
+        .brand img { width: 70px; height: 70px; }
+        .brand .u { color: darkblue; font-size: 15px; font-family: "Times New Roman", serif; }
+        .brand .c { font-size: 13px; font-family: "Times New Roman", serif; }
+
+        main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 14px 20px; }
+        h2 { font-weight: normal; font-size: 26px; margin: 10px 0 26px; }
+
+        .card {
+            width: min(430px, 90vw);
+            border: 3px solid #222;
+            border-radius: 36px;
+            box-shadow: 14px 14px 0 #ccc;
+            padding: 18px 26px;
+            font-size: 15px;
+            line-height: 1.6;
+            word-break: break-word;
+            margin-bottom: 44px;
+        }
+
+        .btn { background: #1f4e91; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .btn:hover { background: #173d73; }
+        .btn:disabled { opacity: .6; cursor: default; }
+        #confirmBtn { width: 180px; height: 64px; font-size: 20px; }
+
+        #msg { margin-top: 18px; min-height: 20px; font-weight: bold; font-size: 14px; }
+
+        .bottom { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 14px 10px; }
+        #backBtn { width: 175px; height: 65px; font-size: 20px; }
+        .clock { font-size: 12px; text-align: right; font-family: "Times New Roman", serif; }
+
+        .footer { background: #000; color: #fff; text-align: center; padding: 6px; font-size: 15px; font-family: "Times New Roman", serif; }
+    </style>
+</head>
+<body>
+
+    <div class="topbar"><a href="about.html">ABOUT US</a></div>
+
+    <div class="brand">
+        <img src="logo.png" alt="RTU Logo">
+        <div>
+            <div class="u">GROUP 2</div>
+            <div class="c"><b>Web Systems and Technologies</b></div>
+        </div>
+    </div>
+
+    <main>
+        <h2 id="question">Is this your item?</h2>
+
+        <div class="card" id="card">Loading...</div>
+
+        <button class="btn" id="confirmBtn" disabled>Confirm</button>
+        <div id="msg"></div>
+    </main>
+
+    <div class="bottom">
+        <button class="btn" id="backBtn">Back</button>
+        <div class="clock">Time: <span id="time"></span><br>Date: <span id="date"></span></div>
+    </div>
+
+    <div class="footer">Copyright © 2026 Rizal Technological University</div>
+
+    <script type="module">
+        import { db } from "./firebase-config.js";
+        import { doc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        var LIST_PAGE = "lostitemlist.html";
+
+        var card = document.getElementById("card");
+        var confirmBtn = document.getElementById("confirmBtn");
+        var msg = document.getElementById("msg");
+        var backBtn = document.getElementById("backBtn");
+
+        var itemId = new URLSearchParams(window.location.search).get("id");
+        if (!itemId) { window.location.href = LIST_PAGE; }
+
+        var itemRef = itemId ? doc(db, "lostItems", itemId) : null;
+
+        function line(label, value) {
+            var div = document.createElement("div");
+            div.textContent = label + ": " + (value || "NA");
+            return div;
+        }
+
+        async function loadItem() {
+            try {
+                var snap = await getDoc(itemRef);
+                if (!snap.exists()) {
+                    card.textContent = "This item is no longer on the list.";
+                    document.getElementById("question").textContent = "";
+                    return;
+                }
+                var it = snap.data();
+                card.textContent = "";
+                card.appendChild(line("Item description", it.desc));
+                card.appendChild(line("Location last seen", it.place));
+                card.appendChild(line("Time last seen", it.time));
+                card.appendChild(line("Student number", it.id));
+                confirmBtn.disabled = false;
+            } catch (err) {
+                console.error(err);
+                card.textContent = "Error: " + err.code + " - " + err.message;
+            }
+        }
+
+        confirmBtn.onclick = async function () {
+            confirmBtn.disabled = true;
+            backBtn.disabled = true;
+            msg.style.color = "#333";
+            msg.textContent = "Confirming...";
+            try {
+                await deleteDoc(itemRef);
+                msg.style.color = "green";
+                msg.textContent = "Item confirmed and removed from the list.";
+                setTimeout(function () { window.location.href = LIST_PAGE; }, 1200);
+            } catch (err) {
+                console.error(err);
+                msg.style.color = "red";
+                msg.textContent = "Error: " + err.code + " - " + err.message;
+                confirmBtn.disabled = false;
+                backBtn.disabled = false;
+            }
+        };
+
+        backBtn.onclick = function () { window.location.href = LIST_PAGE; };
+
+        function showClock() {
+            var now = new Date();
+            var h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+            var ampm = h >= 12 ? "PM" : "AM";
+            h = h % 12; if (h == 0) { h = 12; }
+            if (m < 10) { m = "0" + m; }
+            if (s < 10) { s = "0" + s; }
+            var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+            document.getElementById("time").textContent = h + ":" + m + ":" + s + " " + ampm;
+            document.getElementById("date").textContent = months[now.getMonth()] + " " + now.getDate() + ", " + now.getFullYear();
+        }
+
+        if (itemRef) { loadItem(); }
+        showClock();
+        setInterval(showClock, 1000);
+    </script>
+
+</body>
+</html>

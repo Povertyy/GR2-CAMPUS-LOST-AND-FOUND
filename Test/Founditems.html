@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Found Items</title>
+</head>
+
+<body bgcolor="white">
+
+    <table width="100%" bgcolor="blue">
+        <tr>
+            <td align="right">
+                <a href="about.html"><font color="white" size="2"><b>ABOUT US</b></font></a>
+            </td>
+        </tr>
+    </table>
+
+    <table width="100%">
+        <tr>
+
+            <td width="30%" valign="top">
+
+                <table>
+                    <tr>
+                        <td><img src="logo.png" width="70" height="70" alt="RTU Logo"></td>
+                        <td>
+                            <font color="darkblue" size="3">GROUP 2
+</font><br>
+                            <font size="2">Web Systems and Technologies</font>
+                        </td>
+                    </tr>
+                </table>
+
+                <br>
+                <font face="Brush Script MT, cursive" color="#1f4e91" size="6">
+                    <b><i>Found Items:</i></b>
+                </font>
+
+                <br><br>
+
+                <b>Select date:</b><br>
+                <input type="date" id="pickDate" onchange="showItems()">
+                <button onclick="showAll()">Show All</button>
+                   <br><br><br><br><br><br><br> <br><br><br><br><br><br><br><br><br><br><br>
+
+                </button>
+              <br><br>
+
+                <button onclick="goBack()" style="background-color: #1f4e91; color: white; width: 160px; height: 60px; font-size: 15px;">
+                    <b>Back</b>
+                </button>
+
+            </td>
+
+            <td width="70%" valign="top">
+
+                <div id="itemList" style="height: 480px; overflow-y: scroll; padding: 15px;">
+                </div>
+
+                <center>
+                    <br>
+                    <button onclick="goNotListed()" style="background-color: #1f4e91; color: white; width: 175px; height: 55px; font-size: 18px;">
+                        <b>Not listed?</b>
+                    </button>
+                </center>
+
+            </td>
+
+        </tr>
+    </table>
+
+    <p align="right">
+        <font size="2">
+            Time: <span id="time"></span><br>
+            Date: <span id="date"></span>
+        </font>
+    </p>
+
+    <table width="100%" bgcolor="black">
+        <tr>
+            <td align="center">
+                <font color="white" size="3">Copyright © 2026 Rizal Technological University</font>
+            </td>
+        </tr>
+    </table>
+
+    <script type="module">
+        import { db } from "./firebase-config.js";
+        import { collection, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        var foundItems = [];
+        var loadError = "";
+
+        function clean(text) {
+            var div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function dateText(date) {
+            var m = date.getMonth() + 1;
+            var d = date.getDate();
+            if (m < 10) { m = "0" + m; }
+            if (d < 10) { d = "0" + d; }
+            return date.getFullYear() + "-" + m + "-" + d;
+        }
+
+        function showItems() {
+            var picked = document.getElementById("pickDate").value;
+            var html = "";
+            var count = 0;
+
+            for (var i = 0; i < foundItems.length; i++) {
+                if (picked == "" || picked == foundItems[i].date) {
+                    html += '<div class="itemCard" data-id="' + foundItems[i].docId + '" style="cursor: pointer; border: 4px solid #222; border-radius: 45px; box-shadow: 15px 15px 0px #ccc; padding: 18px 25px; margin: 10px 25px 35px 10px;">';
+                    html += '<table><tr>';
+
+                    if (foundItems[i].image) {
+                        html += '<td valign="top" style="padding-right: 20px;">';
+                        html += '<img src="' + foundItems[i].image + '" width="125" height="125" style="object-fit: cover;" alt="item">';
+                        html += '</td>';
+                    }
+
+                    // TEXT (right)
+                    html += '<td valign="top"><font size="2">';
+                    html += 'Item description: ' + clean(foundItems[i].desc) + '<br>';
+                    html += 'Location Found: ' + clean(foundItems[i].place) + '<br>';
+                    html += 'Student ID: ' + clean(foundItems[i].id) + '<br>';
+                    html += 'Time Found: ' + clean(foundItems[i].time);
+                    html += '</font></td>';
+
+                    html += '</tr></table>';
+                    html += '</div>';
+                    count = count + 1;
+                }
+            }
+
+            if (count == 0) {
+                if (loadError != "") {
+                    html = '<p><font color="red"><b>' + clean(loadError) + '</b></font></p>';
+                } else if (picked == "") {
+                    html = "<p><b>No found items yet.</b></p>";
+                } else {
+                    html = "<p><b>No items on this date.</b></p>";
+                }
+            }
+
+            document.getElementById("itemList").innerHTML = html;
+        }
+
+        function showAll() {
+            document.getElementById("pickDate").value = "";
+            showItems();
+        }
+
+        function goBack() {
+            window.location.href = "homepage.html";
+        }
+function lostitemlist() {
+            window.location.href = "lostitemlist.html";
+        }
+        function goNotListed() {
+            window.location.href = "Submititem.html";
+        }
+
+        function showClock() {
+            var now = new Date();
+            var hours = now.getHours();
+            var minutes = now.getMinutes();
+            var seconds = now.getSeconds();
+            var ampm = "AM";
+
+            if (hours >= 12) { ampm = "PM"; }
+            hours = hours % 12;
+            if (hours == 0) { hours = 12; }
+            if (minutes < 10) { minutes = "0" + minutes; }
+            if (seconds < 10) { seconds = "0" + seconds; }
+
+            var months = ["January", "February", "March", "April", "May", "June",
+                          "July", "August", "September", "October", "November", "December"];
+
+            document.getElementById("time").innerHTML = hours + ":" + minutes + ":" + seconds + " " + ampm;
+            document.getElementById("date").innerHTML =
+                months[now.getMonth()] + " " + now.getDate() + ", " + now.getFullYear();
+        }
+
+        window.showItems = showItems;
+        window.showAll = showAll;
+        window.goBack = goBack;
+        window.goNotListed = goNotListed;
+        window.lostitemlist = lostitemlist;
+
+        var q = query(collection(db, "foundItems"), orderBy("createdAt", "desc"));
+
+        onSnapshot(q, function (snapshot) {
+            foundItems = [];
+            loadError = "";
+
+            snapshot.forEach(function (doc) {
+                var item = doc.data();
+                item.docId = doc.id;
+                var created = new Date();
+                if (item.createdAt) { created = item.createdAt.toDate(); }
+                item.date = dateText(created);
+                foundItems.push(item);
+            });
+
+            showItems();
+        }, function (error) {
+            console.error(error);
+            loadError = "Error: " + error.code + " - " + error.message;
+            showItems();
+        });
+
+        // pindutin ang item -> pupunta sa confirmfound.html
+        document.getElementById("itemList").addEventListener("click", function (e) {
+            var cardEl = e.target.closest(".itemCard");
+            if (cardEl) {
+                window.location.href = "confirmfound.html?id=" + cardEl.dataset.id;
+            }
+        });
+
+        showItems();
+        showClock();
+        setInterval(showClock, 1000);
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Take a picture</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      text-align: center;
+    }
+    .topbar {
+      background: blue;
+      color: white;
+      text-align: right;
+      padding: 8px;
+      font-size: 12px;
+    }
+    .logo {
+      text-align: left;
+      padding: 10px;
+    }
+    .logo img { 
+      height: 60px;
+    }
+    .frame {
+      width: 300px;
+      height: 300px; 
+      background: lightgray;
+      margin: 20px auto;
+    }
+    #video, #photo {
+      width: 300px;
+      height: 300px;
+      object-fit: cover;
+      display: none;
+    }
+    button {
+      background: #1f4e92;
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      padding: 15px 25px;
+      margin: 5px;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    #message {
+      color: red;
+      font-weight: bold;
+    }
+    .footer {
+      background: black;
+      color: white;
+      padding: 8px;
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">ABOUT US</div>
+
+  <div class="logo">
+    <img src="logo.png">
+  </div>
+
+  <h2>Take a photo of item:</h2>
+
+  <div class="frame">
+    <video id="video" autoplay playsinline muted></video>
+    <img id="photo">
+  </div>
+
+  <canvas id="canvas" style="display:none;"></canvas>
+
+  <p id="message"></p>
+
+  <button id="openBtn">Open Camera</button>
+  <button id="takeBtn" style="display:none;">Take Picture</button>
+  <button id="retakeBtn" style="display:none;">Retake</button>
+  <button id="submitBtn" style="display:none;">Submit photo</button>
+
+  <br><br>
+  <button id="backBtn">Back</button>
+
+  <div class="footer">Copyright &copy; 2026 Rizal Technological University</div>
+
+  <script type="module">
+    import { db } from "./firebase-config.js";
+    import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    var video = document.getElementById("video");
+    var photo = document.getElementById("photo");
+    var canvas = document.getElementById("canvas");
+    var message = document.getElementById("message");
+
+    var openBtn = document.getElementById("openBtn");
+    var takeBtn = document.getElementById("takeBtn");
+    var retakeBtn = document.getElementById("retakeBtn");
+    var submitBtn = document.getElementById("submitBtn");
+    var backBtn = document.getElementById("backBtn");
+
+    var stream = null;
+    var pictureData = "";
+
+    var pending = null;
+    try { pending = JSON.parse(sessionStorage.getItem("pendingFoundItem")); } catch (e) {}
+    if (!pending) {
+      window.location.href = "submitform.html";
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(function (track) { track.stop(); });
+        stream = null;
+      }
+    }
+
+    function openCamera() {
+      navigator.mediaDevices.getUserMedia({ video: true })
+        .then(function (s) {
+          stream = s;
+          video.srcObject = s;
+          video.style.display = "block";
+          photo.style.display = "none";
+
+          openBtn.style.display = "none";
+          takeBtn.style.display = "inline";
+          retakeBtn.style.display = "none";
+          submitBtn.style.display = "none";
+          message.innerHTML = "";
+        })
+        .catch(function (error) {
+          message.innerHTML = "Camera error: " + error.name;
+        });
+    }
+
+    function takePicture() {
+      if (!video.videoWidth) {
+        message.innerHTML = "Camera is not ready yet. Try again.";
+        return;
+      }
+
+      var size = 480;
+      var side = Math.min(video.videoWidth, video.videoHeight);
+      var sx = (video.videoWidth - side) / 2;
+      var sy = (video.videoHeight - side) / 2;
+      canvas.width = size;
+      canvas.height = size;
+      canvas.getContext("2d").drawImage(video, sx, sy, side, side, 0, 0, size, size);
+
+      pictureData = canvas.toDataURL("image/jpeg", 0.7);
+      photo.src = pictureData;
+
+      video.style.display = "none";
+      photo.style.display = "block";
+
+      stopCamera();
+
+      takeBtn.style.display = "none";
+      retakeBtn.style.display = "inline";
+      submitBtn.style.display = "inline";
+    }
+
+    async function submitPhoto() {
+      if (!pictureData || !pending) { return; }
+
+      submitBtn.disabled = true;
+      retakeBtn.disabled = true;
+      message.style.color = "black";
+      message.innerHTML = "Saving...";
+
+      try {
+        await addDoc(collection(db, "foundItems"), {
+          desc: pending.desc,
+          place: pending.place,
+          time: pending.time,
+          id: pending.id,
+          image: pictureData,
+          createdAt: serverTimestamp()
+        });
+
+        sessionStorage.removeItem("pendingFoundItem");
+        window.location.href = "found-items.html";
+      } catch (error) {
+        console.error(error);
+        message.style.color = "red";
+        message.innerHTML = "Error: " + error.code + " - " + error.message;
+        submitBtn.disabled = false;
+        retakeBtn.disabled = false;
+      }
+    }
+
+    openBtn.onclick = openCamera;
+    takeBtn.onclick = takePicture;
+    retakeBtn.onclick = openCamera;
+    submitBtn.onclick = submitPhoto;
+    backBtn.onclick = function () {
+      stopCamera();
+      window.location.href = "submitform.html";
+    };
+
+    window.addEventListener("pagehide", stopCamera);
+  </script>
+
+</body>
+</html>
